@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clipfinder — rank the Short</title>
+  <meta name="description" content="Find the 30 to 60 seconds in a long video that can stand alone as a Short or TikTok.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312160f'/%3E%3Crect x='5' y='14' width='22' height='4' rx='1' fill='%23dff25a'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,520;8..60,650&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #12160f;
+      --bg-raise: #1b2218;
+      --ink: #f4f1e6;
+      --muted: #c8c2b0;
+      --line: #31382c;
+      --lime: #dff25a;
+      --lime-ink: #17200c;
+      --danger: #ffb4a2;
+      --danger-bg: #3a221c;
+      --track: #2a3126;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 80% 40% at 10% -10%, rgba(223, 242, 90, 0.08), transparent 50%),
+        var(--bg);
+      font-family: "Source Sans 3", "Avenir Next", "Segoe UI", sans-serif;
+      font-size: 17px;
+      line-height: 1.5;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 22px;
+      background: radial-gradient(circle at 11px 12px, var(--lime) 1.6px, transparent 1.8px) 0 0 / 22px 24px;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .wrap {
+      width: min(1120px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 32px 0 64px 12px;
+    }
+    header { margin-bottom: 28px; }
+    .kicker {
+      margin: 0 0 8px;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--lime);
+    }
+    h1 {
+      margin: 0;
+      font-family: "Source Serif 4", Georgia, serif;
+      font-weight: 650;
+      font-size: clamp(40px, 6vw, 68px);
+      letter-spacing: -0.03em;
+      line-height: 0.95;
+    }
+    .lede {
+      max-width: 40rem;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 18px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 12px;
+    }
+    .status i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--lime);
+      display: block;
+    }
+    main {
+      display: grid;
+      gap: 22px;
+    }
+    .panel, .card, .empty, .error {
+      background: var(--bg-raise);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+    .panel { padding: 18px; }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    input, select {
+      width: 100%;
+      margin-bottom: 14px;
+      padding: 12px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #0e130c;
+      color: var(--ink);
+      font: inherit;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    button {
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .primary, .ghost {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 10px;
+    }
+    .primary {
+      border: 0;
+      background: var(--lime);
+      color: var(--lime-ink);
+    }
+    .ghost {
+      margin-top: 8px;
+      border: 1px solid var(--lime);
+      background: transparent;
+      color: var(--lime);
+    }
+    .hint { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+    .stage { display: grid; gap: 16px; }
+    .empty, .error { padding: 22px; }
+    .empty ol { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+    .error { background: var(--danger-bg); border-color: #6a3a30; color: var(--danger); }
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .summary h2 {
+      margin: 0;
+      font-family: "Source Serif 4", Georgia, serif;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+    .meta { color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
+    .notes { margin: 0; color: var(--muted); font-size: 14px; }
+    .timeline {
+      position: relative;
+      height: 52px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background:
+        repeating-linear-gradient(90deg, transparent, transparent calc(10% - 1px), #2c3428 calc(10% - 1px), #2c3428 10%),
+        #141a12;
+    }
+    .tick {
+      position: absolute;
+      top: 9px;
+      height: 32px;
+      min-width: 22px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--lime);
+      color: var(--lime-ink);
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 12px;
+    }
+    .card { padding: 18px 18px 16px; scroll-margin-top: 16px; }
+    .card-top { display: flex; gap: 14px; align-items: flex-start; }
+    .rank {
+      flex: 0 0 auto;
+      font-family: "Source Serif 4", Georgia, serif;
+      font-size: 34px;
+      line-height: 1;
+      color: var(--lime);
+    }
+    .card h3 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; font-family: "Source Serif 4", Georgia, serif; }
+    .when { margin: 0; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; }
+    .reason { margin: 12px 0; }
+    blockquote {
+      margin: 0;
+      padding-left: 12px;
+      border-left: 2px solid var(--lime);
+      color: var(--ink);
+    }
+    .meters { display: grid; gap: 8px; margin-top: 14px; }
+    .meter-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+    .track { height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; }
+    .fill { display: block; height: 100%; background: var(--lime); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .actions a, .actions button, .texty {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    pre {
+      margin: 10px 0 0;
+      padding: 12px;
+      overflow-x: auto;
+      border-radius: 10px;
+      background: #0e130c;
+      color: var(--lime);
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    details summary { cursor: pointer; color: var(--muted); }
+    footer { margin-top: 28px; color: var(--muted); font-size: 14px; }
+    footer a { color: var(--lime); }
+    footer code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; }
+    :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+    @media (min-width: 900px) {
+      main { grid-template-columns: 320px 1fr; align-items: start; }
+      .panel { position: sticky; top: 16px; }
+    }
+    @media (max-width: 640px) {
+      .wrap { width: min(100% - 28px, 1120px); padding-left: 8px; }
+      .row { grid-template-columns: 1fr; }
+      body::before { opacity: 0.3; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p class="kicker">Shorts desk</p>
+      <h1>Clipfinder</h1>
+      <p class="lede">Point it at a long video. It reads the captions, cuts sentence-sized windows of 30–60 seconds, and ranks the ones that can live on their own.</p>
+      <p class="status" id="status"><i></i><span id="status-text">Checking the scorer…</span></p>
+    </header>
+    <main>
+      <form class="panel" id="desk">
+        <label for="url">YouTube URL</label>
+        <input id="url" name="url" type="text" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required>
+        <div class="row">
+          <div>
+            <label for="top">Clips</label>
+            <input id="top" name="top" type="number" min="1" max="30" value="8">
+          </div>
+          <div>
+            <label for="min">Min sec</label>
+            <input id="min" name="min_seconds" type="number" min="1" max="180" value="30">
+          </div>
+          <div>
+            <label for="max">Max sec</label>
+            <input id="max" name="max_seconds" type="number" min="1" max="300" value="60">
+          </div>
+        </div>
+        <label for="scorer">Scorer</label>
+        <select id="scorer" name="scorer">
+          <option value="heuristic" selected>Heuristic, offline</option>
+          <option value="auto">Auto, Grok if a key is set</option>
+          <option value="grok">Grok only</option>
+        </select>
+        <label for="language">Captions language</label>
+        <input id="language" name="language" type="text" value="en" maxlength="16">
+        <button class="primary" type="submit">Find clips</button>
+        <button class="ghost" id="demo" type="button">Run the sample episode</button>
+        <p class="hint">The sample never calls YouTube. It scores a built-in transcript on this machine. Local video files go through the CLI, where Whisper can run.</p>
+      </form>
+      <section class="stage" id="stage" aria-live="polite">
+        <div class="empty">
+          <strong>What you get back</strong>
+          <ol>
+            <li>A timestamped transcript, from YouTube captions when they exist.</li>
+            <li>Windows of 30–60 seconds that start and end on a sentence.</li>
+            <li>A ranked list: hook, self-contained context, payoff, emotion, quotability.</li>
+          </ol>
+          <p class="hint">Each clip includes a title, a one-sentence reason, the excerpt, and an ffmpeg command for a 9:16 cut. The same payload is the JSON file the CLI writes.</p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Schema 1.0.0. Machine-readable output is <code>clips.json</code>. Interactive API docs live at <a href="/docs">/docs</a>.
+    </footer>
+  </div>
+  <script>
+    const stage = document.querySelector("#stage");
+    const form = document.querySelector("#desk");
+    const statusText = document.querySelector("#status-text");
+
+    fetch("/health")
+      .then((response) => response.json())
+      .then((data) => {
+        statusText.textContent = data.grok_configured
+          ? "Grok key is set. Heuristic is still the default on this page."
+          : "No XAI_API_KEY. Scoring stays on the offline heuristic.";
+      })
+      .catch(() => {
+        statusText.textContent = "Scorer status unavailable.";
+      });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const body = payload();
+      run(() => fetch("/api/clips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }));
+    });
+
+    document.querySelector("#demo").addEventListener("click", () => {
+      const params = new URLSearchParams({
+        top: document.querySelector("#top").value,
+        min_seconds: document.querySelector("#min").value,
+        max_seconds: document.querySelector("#max").value,
+        scorer: document.querySelector("#scorer").value,
+      });
+      run(() => fetch("/api/demo?" + params.toString()));
+    });
+
+    function payload() {
+      return {
+        url: document.querySelector("#url").value.trim(),
+        top: Number(document.querySelector("#top").value),
+        min_seconds: Number(document.querySelector("#min").value),
+        max_seconds: Number(document.querySelector("#max").value),
+        scorer: document.querySelector("#scorer").value,
+        language: document.querySelector("#language").value.trim() || "en",
+      };
+    }
+
+    async function run(makeRequest) {
+      setBusy(true);
+      stage.replaceChildren(panel("Reading captions and scoring sentence windows."));
+      try {
+        const response = await makeRequest();
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(detailMessage(data));
+        renderResult(data);
+      } catch (error) {
+        const message = error && error.message ? error.message : "The request failed.";
+        const box = panel(message === "Failed to fetch" ? "The server did not respond." : message);
+        box.classList.add("error");
+        stage.replaceChildren(box);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function setBusy(busy) {
+      document.querySelectorAll("button").forEach((button) => {
+        button.disabled = busy;
+      });
+    }
+
+    function detailMessage(data) {
+      if (typeof data.detail === "string") return data.detail;
+      if (Array.isArray(data.detail)) {
+        return data.detail.map((item) => item.msg || String(item)).join(" ");
+      }
+      return "The request failed.";
+    }
+
+    function panel(text) {
+      return el("div", "empty", text);
+    }
+
+    function renderResult(data) {
+      stage.replaceChildren();
+      const head = el("div", "summary");
+      const title = el("h2", null, data.source.title || "Untitled");
+      const meta = el(
+        "p",
+        "meta",
+        `${data.stats.selected_count} clips · ${data.params.scorer} · ${data.source.duration_seconds.toFixed(1)}s`
+      );
+      head.append(title, meta);
+      stage.append(head);
+      if (data.params.notes && data.params.notes.length) {
+        stage.append(el("p", "notes", data.params.notes.join(" ")));
+      }
+      if (!data.clips.length) {
+        stage.append(panel("No window landed inside the requested duration. The transcript may be shorter than the minimum."));
+        return;
+      }
+      stage.append(timeline(data));
+      data.clips.forEach((clip) => stage.append(card(clip)));
+      const raw = document.createElement("details");
+      raw.append(el("summary", null, "JSON for this run"));
+      raw.append(el("pre", null, JSON.stringify(data, null, 2)));
+      const download = el("button", "texty", "Download clips.json");
+      download.type = "button";
+      download.addEventListener("click", () => downloadJson(data));
+      stage.append(raw, download);
+    }
+
+    function timeline(data) {
+      const duration = data.source.duration_seconds || Math.max(...data.clips.map((clip) => clip.end_seconds));
+      const bar = el("div", "timeline");
+      bar.setAttribute("role", "group");
+      bar.setAttribute("aria-label", "Selected clips across the runtime");
+      data.clips.forEach((clip) => {
+        const block = el("button", "tick", String(clip.rank));
+        block.type = "button";
+        block.style.left = `${(clip.start_seconds / duration) * 100}%`;
+        block.style.width = `${Math.max((clip.duration_seconds / duration) * 100, 1.5)}%`;
+        block.style.opacity = String(0.4 + 0.6 * Math.max(0, Math.min(1, Number(clip.score))));
+        block.title = clip.title;
+        block.addEventListener("click", () => {
+          const target = document.getElementById(`clip-${clip.rank}`);
+          if (target) target.scrollIntoView({ block: "start" });
+        });
+        bar.append(block);
+      });
+      return bar;
+    }
+
+    function card(clip) {
+      const article = el("article", "card");
+      article.id = `clip-${clip.rank}`;
+      const top = el("div", "card-top");
+      top.append(el("div", "rank", String(clip.rank).padStart(2, "0")));
+      const heading = el("div");
+      heading.append(el("h3", null, clip.title));
+      heading.append(el("p", "when", `${clip.start} – ${clip.end} · ${clip.duration_seconds.toFixed(1)}s · score ${clip.score.toFixed(3)}`));
+      top.append(heading);
+      article.append(top, el("p", "reason", clip.reason));
+      const quote = document.createElement("blockquote");
+      quote.textContent = clip.excerpt;
+      article.append(quote);
+      const meters = el("div", "meters");
+      const parts = clip.score_breakdown;
+      [
+        ["Hook", parts.hook],
+        ["Self-contained", parts.self_contained],
+        ["Payoff", parts.payoff],
+        ["Emotion", parts.emotion],
+        ["Quotability", parts.quotability],
+      ].forEach(([label, value]) => meters.append(meter(label, value)));
+      article.append(meters);
+      const actions = el("div", "actions");
+      if (clip.youtube_url) {
+        const link = el("a", null, "Play from here");
+        link.href = clip.youtube_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        actions.append(link);
+      }
+      if (clip.ffmpeg_command) {
+        const copy = el("button", null, "Copy ffmpeg command");
+        copy.type = "button";
+        copy.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(clip.ffmpeg_command);
+            copy.textContent = "Copied";
+          } catch (_error) {
+            copy.textContent = "Select the command below";
+          }
+        });
+        actions.append(copy);
+        const command = document.createElement("details");
+        command.append(el("summary", null, "Cut command"));
+        command.append(el("pre", null, clip.ffmpeg_command));
+        article.append(actions, command);
+      } else {
+        article.append(actions);
+      }
+      return article;
+    }
+
+    function meter(label, value) {
+      const row = el("div", "meter");
+      const head = el("div", "meter-head");
+      head.append(el("span", null, label), el("span", null, Number(value).toFixed(2)));
+      const track = el("div", "track");
+      const fill = el("span", "fill");
+      fill.style.width = `${Math.max(0, Math.min(100, Math.round(Number(value) * 100)))}%`;
+      track.append(fill);
+      row.append(head, track);
+      return row;
+    }
+
+    function downloadJson(data) {
+      const blob = new Blob([JSON.stringify(data, null, 2) + "\n"], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "clips.json";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+  </script>
+</body>
+</html>

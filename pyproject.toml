@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clipfinder"
+version = "0.1.0"
+description = "Find the best 30–60s vertical clips in a long video."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Sebastián Astiazarán" }]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "pydantic>=2.6",
+  "httpx>=0.27",
+  "youtube-transcript-api>=1.0",
+  "yt-dlp>=2024.8",
+]
+
+[project.optional-dependencies]
+whisper = ["faster-whisper>=1.0"]
+bq = ["google-cloud-bigquery>=3.25"]
+dev = ["pytest>=8.0", "jsonschema>=4.21", "ruff>=0.6"]
+
+[project.scripts]
+clipfinder = "clipfinder.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["clipfinder*"]
+
+[tool.setuptools.package-data]
+clipfinder = ["schema.json", "web/index.html", "fixtures/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
