@@ -20,7 +20,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-whisper = ["faster-whisper>=1.0"]
+# faster-whisper 1.2.1 still passes metadata_errors to av.open. PyAV 19 removed
+# that argument and no newer faster-whisper release is on PyPI yet.
+whisper = ["faster-whisper>=1.0", "av>=11,<19"]
 bq = ["google-cloud-bigquery>=3.25"]
 dev = ["pytest>=8.0", "jsonschema>=4.21", "ruff>=0.6"]
 
