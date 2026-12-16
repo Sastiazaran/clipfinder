@@ -54,6 +54,8 @@ pip install -e ".[whisper]"   # local transcription
 pip install -e ".[bq]"        # BigQuery inserts
 ```
 
+The whisper extra pins `av>=11,<19`. faster-whisper 1.2.1 still passes `metadata_errors` to `av.open`, and PyAV 19 removed that argument, so a fresh install without the pin fails before any audio is decoded. Drop the pin once a faster-whisper release includes the PyAV 19 fix.
+
 Copy `.env.example` if you want Grok or BigQuery. Do not commit real keys. `.env` is gitignored; this repo never reads a key out of a file by itself, only from the environment.
 
 | Variable | Default | Role |
@@ -221,11 +223,12 @@ tests/                 pytest, no network
 
 ## Limits
 
-- YouTube often blocks datacenter IPs. The yt-dlp fallback covers some of those blocks. If both fail, download the file and pass it to the CLI.
-- Whisper downloads model weights on first use. The default size is `small`.
-- The heuristic does not know the picture, the music, or whether a face is on screen.
+- YouTube can block datacenter IPs before any caption track or media URL is returned. Both `youtube-transcript-api` and yt-dlp hit that wall, including alternate player clients. When that happens, pass a local file and use the whisper extra.
+- The heuristic confuses sponsor reads and giveaways with real moments. A short question, the word "don't", or a self-contained ad script can outrank the point of the video. Back-to-back sentences of one rant also become two clips when they do not overlap.
+- The heuristic does not know the picture, the music, or whether a face is on screen. It is a ranking aid, not a forecast of views.
+- Whisper downloads model weights on first use. The default size is `small`. A local audio file is trimmed as audio; the 9:16 crop is for video.
 - Selected clips do not overlap, so a good moment next to a better one is dropped.
 - Sentence snapping can land a few seconds inside the 30–60 range instead of exactly on the boundary you typed.
 - The web page accepts YouTube URLs and the sample. It will not read files off the server.
 
-MIT license.
+MIT. See `LICENSE`.

@@ -1,18 +1,39 @@
+# Secrets. .env.example stays; real keys never do.
+.env
+.env.*
+!.env.example
+cookies*
+*cookies.txt
+
+# Source media and generated clips.
+*.mp4
+*.m4a
+*.webm
+*.wav
+*.mp3
+*.mkv
+*.mov
+*.flac
+*.aac
+*.ogg
+out/
+clips/
+
+# Virtualenvs.
 .venv/
+venv/
+env/
+
+# Caches and build output.
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-out/
-.env
-dist/
-build/
+.cache/
 *.egg-info/
 .coverage
 htmlcov/
-*.mp4
-*.mp3
-*.wav
-*.m4a
+dist/
+build/
 .DS_Store
